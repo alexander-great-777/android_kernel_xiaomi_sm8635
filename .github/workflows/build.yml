@@ -13,29 +13,18 @@ jobs:
           docker image prune --all --force || true
           df -h
 
-      - name: Install dependencies
+      - name: Install dependencies & Clang
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev python3 zip unzip wget zstd
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev python3 zip unzip wget zstd clang lld llvm
 
       - name: Checkout kernel source
         uses: actions/checkout@v4
         with:
           fetch-depth: 1
 
-      - name: Download Clang Toolchain
-        run: |
-          mkdir -p clang
-          CLANG_URL=$(curl -s https://github.com | grep "browser_download_url" | grep ".tar.gz" | cut -d '"' -f 4 | head -n 1)
-          echo "Downloading Clang from: $CLANG_URL"
-          wget -q --show-progress "$CLANG_URL" -O clang.tar.gz
-          tar -xzf clang.tar.gz -C clang
-          rm clang.tar.gz
-
-
       - name: Configure Kernel (BT_VHCI + Wi-Fi Support)
         run: |
-          export PATH="$PWD/clang/bin:$PATH"
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 gki_defconfig
           ./scripts/config --file out/.config \
             -e CONFIG_BT \
@@ -52,7 +41,6 @@ jobs:
 
       - name: Compile Kernel Image
         run: |
-          export PATH="$PWD/clang/bin:$PATH"
           make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image Image.gz dtbs
 
       - name: Package AnyKernel3 Zip
