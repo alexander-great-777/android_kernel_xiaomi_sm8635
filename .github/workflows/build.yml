@@ -16,17 +16,17 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev python3 zip unzip wget
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev python3 zip unzip wget zstd
 
       - name: Checkout kernel source
         uses: actions/checkout@v4
         with:
-          depth: 1
+          fetch-depth: 1
 
-      - name: Download AOSP Clang Toolchain
+      - name: Download Clang Toolchain
         run: |
           mkdir -p clang
-          wget -q https://googlesource.com -O clang.tar.gz
+          wget -q https://github.com -O clang.tar.gz
           tar -xzf clang.tar.gz -C clang
           rm clang.tar.gz
 
