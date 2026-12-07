@@ -27,7 +27,9 @@ jobs:
         run: |
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 gki_defconfig
           ./scripts/config --file out/.config \
+            -e CONFIG_NET \
             -e CONFIG_BT \
+            -e CONFIG_BT_BREDR \
             -e CONFIG_BT_RFCOMM \
             -e CONFIG_BT_HIDP \
             -e CONFIG_BT_VHCI \
@@ -37,7 +39,9 @@ jobs:
             -e CONFIG_IKCONFIG \
             -e CONFIG_IKCONFIG_PROC
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
+          grep -E "CONFIG_BT|VHCI" out/.config
           grep -q '^CONFIG_BT_VHCI=y' out/.config || { echo "ERROR: CONFIG_BT_VHCI not enabled!"; exit 1; }
+
 
       - name: Compile Kernel Image
         run: |
