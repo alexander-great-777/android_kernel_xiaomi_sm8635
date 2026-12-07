@@ -1,0 +1,69 @@
+name: Build Poco F6 EvolutionX Kernel (VHCI + NetHunter)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Free up disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android
+          docker image prune --all --force || true
+          df -h
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libssl-dev python3 zip unzip wget
+
+      - name: Checkout kernel source
+        uses: actions/checkout@v4
+        with:
+          depth: 1
+
+      - name: Download AOSP Clang Toolchain
+        run: |
+          mkdir -p clang
+          wget -q https://googlesource.com -O clang.tar.gz
+          tar -xzf clang.tar.gz -C clang
+          rm clang.tar.gz
+
+      - name: Configure Kernel (BT_VHCI + Wi-Fi Support)
+        run: |
+          export PATH="$PWD/clang/bin:$PATH"
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 gki_defconfig
+          ./scripts/config --file out/.config \
+            -e CONFIG_BT \
+            -e CONFIG_BT_RFCOMM \
+            -e CONFIG_BT_HIDP \
+            -e CONFIG_BT_VHCI \
+            -e CONFIG_CFG80211 \
+            -e CONFIG_MAC80211 \
+            -e CONFIG_MAC80211_MESH \
+            -e CONFIG_IKCONFIG \
+            -e CONFIG_IKCONFIG_PROC
+          make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
+          grep -q '^CONFIG_BT_VHCI=y' out/.config || { echo "ERROR: CONFIG_BT_VHCI not enabled!"; exit 1; }
+
+      - name: Compile Kernel Image
+        run: |
+          export PATH="$PWD/clang/bin:$PATH"
+          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image Image.gz dtbs
+
+      - name: Package AnyKernel3 Zip
+        run: |
+          git clone --depth=1 https://github.com AnyKernel3
+          sed -i 's/do.devicecheck=1/do.devicecheck=0/g' AnyKernel3/anykernel.sh
+          sed -i 's/block=\/dev\/block\/platform\/omap\/omap_hsmmc.0\/by-name\/boot;/is_slot_device=1;\nblock=auto;/g' AnyKernel3/anykernel.sh
+          cp out/arch/arm64/boot/Image AnyKernel3/
+          cd AnyKernel3
+          zip -r9 ../PocoF6-EvoX-NetHunter-VHCI.zip * -x .git README.md *placeholder
+
+      - name: Upload Kernel Zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: PocoF6-EvoX-NetHunter-VHCI
+          path: PocoF6-EvoX-NetHunter-VHCI.zip
+          
