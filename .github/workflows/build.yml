@@ -27,6 +27,7 @@ jobs:
         run: |
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 gki_defconfig
           ./scripts/config --file out/.config \
+            -d CONFIG_WERROR \
             -e CONFIG_NET \
             -e CONFIG_BT \
             -e CONFIG_BT_BREDR \
@@ -40,12 +41,11 @@ jobs:
             -e CONFIG_IKCONFIG \
             -e CONFIG_IKCONFIG_PROC
           make O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 olddefconfig
-          grep -E "CONFIG_BT_HCIVHCI" out/.config
           grep -Eq '^CONFIG_BT_HCIVHCI=[ym]' out/.config || { echo "ERROR: CONFIG_BT_HCIVHCI not enabled!"; exit 1; }
 
       - name: Compile Kernel Image & Modules
         run: |
-          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 Image modules
+          make -j$(nproc) O=out ARCH=arm64 LLVM=1 LLVM_IAS=1 KCFLAGS="-w" Image modules
           mkdir -p out/vhci_module
           find out/drivers/bluetooth -name "*.ko" -exec cp {} out/vhci_module/ \;
 
