@@ -51,7 +51,9 @@ jobs:
 
       - name: Package AnyKernel3 Zip
         run: |
-          git clone --depth=1 https://github.com AnyKernel3
+          wget -q https://github.com -O ak3.zip
+          unzip -q ak3.zip
+          mv AnyKernel3-master AnyKernel3
           sed -i 's/do.devicecheck=1/do.devicecheck=0/g' AnyKernel3/anykernel.sh
           sed -i 's/block=\/dev\/block\/platform\/omap\/omap_hsmmc.0\/by-name\/boot;/is_slot_device=1;\nblock=auto;/g' AnyKernel3/anykernel.sh
           cp out/arch/arm64/boot/Image AnyKernel3/
